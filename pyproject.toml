@@ -1,0 +1,42 @@
+[project]
+name = "django-dishka"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Sergei Aleshin", email = "sergei.aleshin@alludo.com" }
+]
+requires-python = ">=3.14.10"
+dependencies = [
+    "dishka>=1.10.1",
+    "django>=5",
+]
+
+[project.scripts]
+django-dishka = "django_dishka:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.flake8]
+format = "wemake"
+max-line-complexity = 16
+max-try-body-length = 2
+select = ["WPS"]
+
+ignore = [
+    "C", "D", "E", "F", "DAR", "RST", "Q", "I", "S", "W503",
+    "WPS110", "WPS123",
+    "WPS201", "WPS237",
+    "WPS300", "WPS305", "WPS306", "WPS332", "WPS348",
+    "WPS410", "WPS412", "WPS430", "WPS476",
+    "WPS602", "WPS604", "WPS605",]
+
+[dependency-groups]
+dev = [
+    "django-modern-rest[msgspec]>=0.17.0",
+    "django-ninja>=1.8.0",
+    "djangorestframework>=3.18.3",
+    "uvicorn>=0.55.0",
+]
