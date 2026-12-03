@@ -1,12 +1,12 @@
 __all__ = (
-    "GreetingView",
     "AsyncGreetingView",
+    "GreetingView",
     "greeting",
     "greeting_async",
 )
 
 
-from dishka import FromDishka
+from dishka import FromDishka  # noqa: TC002
 from django.http import HttpRequest, JsonResponse
 from django.views import View
 from django.views.decorators.http import require_GET
@@ -20,7 +20,7 @@ def greeting(
     _: HttpRequest,
     greeting_msg: FromDishka[str],
 ) -> JsonResponse:
-    return JsonResponse({"greeting": greeting_msg})
+    return JsonResponse({"greeting_msg": greeting_msg})  # noqa: WPS226
 
 
 @require_GET
@@ -29,7 +29,7 @@ async def greeting_async(
     _: HttpRequest,
     greeting_msg: FromDishka[str],
 ) -> JsonResponse:
-    return JsonResponse({"greeting": greeting_msg})
+    return JsonResponse({"greeting_msg": greeting_msg})  # noqa: WPS226
 
 
 class GreetingView(View):
@@ -41,7 +41,7 @@ class GreetingView(View):
         _: HttpRequest,
         greeting_msg: FromDishka[str],
     ) -> JsonResponse:
-        return JsonResponse({"greeting": greeting_msg})
+        return JsonResponse({"greeting_msg": greeting_msg})  # noqa: WPS226
 
 
 class AsyncGreetingView(View):
@@ -53,4 +53,4 @@ class AsyncGreetingView(View):
         _: HttpRequest,
         greeting_msg: FromDishka[str],
     ) -> JsonResponse:
-        return JsonResponse({"greeting": greeting_msg})
+        return JsonResponse({"greeting_msg": greeting_msg})  # noqa: WPS226
