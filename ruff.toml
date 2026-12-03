@@ -23,7 +23,8 @@ ignore = [
     'ISC001',
     "TD002", "TD003",
     "PT",
-    "TD001", "TID252"]
+    "TD001", "TID252",
+    "CPY001"]
 
 external = [
     "WPS111",
@@ -49,3 +50,6 @@ lines-after-imports = 2
 
 [lint.mccabe]
 max-complexity = 5
+[lint.per-file-ignores]
+"tests/**" = ["S101", "TC001", "TC002", "TC003"]
+"src/**/tests/**" = ["S101"]

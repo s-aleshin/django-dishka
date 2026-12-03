@@ -1,19 +1,29 @@
 [project]
 name = "django-dishka"
 version = "0.1.0"
-description = "Add your description here"
+description = "Dishka dependency injection integration for Django with sync and async support."
 readme = "README.md"
 authors = [
     { name = "Sergei Aleshin", email = "sergei.aleshin@alludo.com" }
 ]
 requires-python = ">=3.14.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 dependencies = [
     "dishka>=1.10.1",
     "django>=5",
 ]
-
-[project.scripts]
-django-dishka = "django_dishka:main"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Framework :: Django",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Development Status :: 4 - Beta",
+]
+keywords = ["django", "dishka", "dependency injection", "di", "async"]
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
@@ -37,6 +47,30 @@ ignore = [
 dev = [
     "django-modern-rest[msgspec]>=0.17.0",
     "django-ninja>=1.8.0",
+    "django-stubs>=6.1.2",
     "djangorestframework>=3.18.3",
+    "mypy>=2.4.1",
+    "pytest>=8.4.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.6",
     "uvicorn>=0.55.0",
 ]
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+asyncio_mode = "auto"
+pythonpath = ["src"]
+addopts = "--cov=django_dishka --cov-report=term-missing --verbose"
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = "tests.test_inject"
+disable_error_code = ["call-arg"]
