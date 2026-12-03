@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Sergei Aleshin", email = "sergei.aleshin@alludo.com" }
 ]
-requires-python = ">=3.14.10"
+requires-python = ">=3.14"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = [
