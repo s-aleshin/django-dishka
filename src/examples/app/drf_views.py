@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
-from django_dishka.integration import inject_sync
+from django_dishka import inject_sync
 
 
 if TYPE_CHECKING:

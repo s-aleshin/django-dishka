@@ -1,12 +1,11 @@
 # Django integration for Dishka
 
-[![CI](https://github.com/s-aleshin/django-dishka/actions/workflows/ci.yml/badge.svg)](https://github.com/s-aleshin/django-dishka/actions/workflows/ci.yml)
+[![CI](https://github.com/s-aleshin/django-dishka/actions/workflows/ci.yml/badge.svg?event=push)](https://github.com/s-aleshin/django-dishka/actions/workflows/ci.yml)
 ![Python Version](https://img.shields.io/pypi/pyversions/django-dishka)
-![License](https://img.shields.io/pypi/l/django-dishka)
+[![License](https://img.shields.io/github/license/s-aleshin/django-dishka)](https://github.com/s-aleshin/django-dishka/blob/main/LICENSE)
+![Version](https://img.shields.io/pypi/v/django-dishka)
 
-This package provides integration of [Dishka](https://github.com/reagento/dishka) dependency injection framework and Django, with typing, sync and async support.
-
-It works with all Django web frameworks: plain Django views, Django REST Framework, Django Ninja, Django Modern REST and others.
+This package provides integration of [Dishka](https://github.com/reagento/dishka) DI framework and [Django](https://github.com/django/django), with typing, sync and async support.
 
 ## Features
 
@@ -15,10 +14,10 @@ It works with all Django web frameworks: plain Django views, Django REST Framewo
 - [x] Sync (WSGI) and async (ASGI) views
 - [x] Function-based and class-based views
 - [x] Supported frameworks:
-  - [ ] Django
-  - [ ] Django REST Framework
-  - [ ] Django Ninja
-  - [ ] Django Modern REST
+  - [x] [Django](https://github.com/django/django)
+  - [x] [Django REST Framework](https://github.com/encode/django-rest-framework)
+  - [x] [Django Ninja](https://github.com/vitalik/django-ninja)
+  - [x] [Django Modern REST](https://github.com/valery-barysok/django-modern-rest)
 
 ## Installation
 
@@ -65,7 +64,7 @@ For class-based views decorate the methods (`get`, `post`, etc.).
 ```python
 MIDDLEWARE = [
     ...,
-    "django_dishka.integration.DishkaMiddleware",
+    "django_dishka.DishkaMiddleware",
 ]
 ```
 

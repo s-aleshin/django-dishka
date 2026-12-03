@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from dishka import FromDishka  # noqa: TC002
 from ninja import NinjaAPI, Schema
 
-from django_dishka.integration import inject, inject_sync
+from django_dishka import inject, inject_sync
 
 
 if TYPE_CHECKING:

@@ -38,6 +38,7 @@ type ApplicationT = WSGIApplication | ASGI3Application
 type ResponseT = HttpResponseBase | Awaitable[HttpResponseBase]
 
 ROOT_CONTAINER_KEY = "dishka_container"
+_MIDDLEWARE_PATH = "django_dishka.DishkaMiddleware"
 _REQUEST_CONTAINER_ATTR = "_dishka_request_container"
 
 
@@ -116,9 +117,8 @@ def setup_dishka(
         msg = "setup_dishka() requires a container at Scope.APP."
         raise ValueError(msg)
 
-    middleware_path = f"{DishkaMiddleware.__module__}.{DishkaMiddleware.__name__}"
-    if settings.MIDDLEWARE[-1] != middleware_path:
-        settings.MIDDLEWARE.append(middleware_path)
+    if settings.MIDDLEWARE[-1] != _MIDDLEWARE_PATH:
+        settings.MIDDLEWARE.append(_MIDDLEWARE_PATH)
 
     match container, app:
         case Container(), WSGIHandler():
