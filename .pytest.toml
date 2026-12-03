@@ -1,0 +1,12 @@
+[pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+asyncio_mode = "auto"
+DJANGO_SETTINGS_MODULE = "examples.app.settings"
+pythonpath = ["src"]
+addopts = [
+    "--cov=django_dishka",
+    "--cov-report=term-missing",
+    "--verbose",
+]

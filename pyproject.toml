@@ -63,14 +63,6 @@ dev = [
     "uvicorn>=0.55.0",
 ]
 
-[tool.pytest.ini_options]
-minversion = "9.0"
-testpaths = ["tests"]
-asyncio_default_fixture_loop_scope = "function"
-asyncio_mode = "auto"
-pythonpath = ["src"]
-addopts = "--cov=django_dishka --cov-report=term-missing --verbose"
-
 [tool.mypy]
 python_version = "3.14"
 strict = true
