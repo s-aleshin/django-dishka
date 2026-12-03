@@ -43,6 +43,11 @@ ignore = [
     "WPS410", "WPS412", "WPS430", "WPS476",
     "WPS602", "WPS604", "WPS605",]
 
+per-file-ignores = [
+    "src/django_dishka/integration.py: WPS111, WPS202, WPS221, WPS347, WPS421, WPS501",
+    "tests/*.py: WPS202, WPS221",
+]
+
 [dependency-groups]
 dev = [
     "django-modern-rest[msgspec]>=0.17.0",
