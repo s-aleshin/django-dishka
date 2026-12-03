@@ -26,4 +26,10 @@ jobs:
       - run: uv run ruff check --output-format=github .
       - run: uv run ruff format --check .
       - run: uv run mypy src/django_dishka
-      - run: uv run pytest
+      - run: uv run pytest --cov-report=xml
+      - run: uv build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
