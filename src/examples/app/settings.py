@@ -48,7 +48,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "django_dishka.integration.DishkaMiddleware",
+    "django_dishka.DishkaMiddleware",
 ]
 
 ROOT_URLCONF = "app.urls"
