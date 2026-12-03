@@ -15,10 +15,10 @@ It works with all Django web frameworks: plain Django views, Django REST Framewo
 - [x] Sync (WSGI) and async (ASGI) views
 - [x] Function-based and class-based views
 - [x] Supported frameworks:
-  - [ ] Django
-  - [ ] Django REST Framework
-  - [ ] Django Ninja
-  - [ ] Django Modern REST
+  - [x] Django
+  - [x] Django REST Framework
+  - [x] Django Ninja
+  - [x] Django Modern REST
 
 ## Installation
 
@@ -65,7 +65,7 @@ For class-based views decorate the methods (`get`, `post`, etc.).
 ```python
 MIDDLEWARE = [
     ...,
-    "django_dishka.integration.DishkaMiddleware",
+    "django_dishka.DishkaMiddleware",
 ]
 ```
 

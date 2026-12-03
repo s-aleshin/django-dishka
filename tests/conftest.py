@@ -5,7 +5,8 @@ from django.http import HttpRequest
 from django.test import RequestFactory
 import pytest
 
-from django_dishka.integration import _REQUEST_CONTAINER_ATTR, DjangoProvider
+from django_dishka import DjangoProvider
+from django_dishka.integration import _REQUEST_CONTAINER_ATTR
 
 
 RequestFactoryMaker = Callable[[Container | AsyncContainer], HttpRequest]

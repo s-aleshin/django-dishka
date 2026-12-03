@@ -5,15 +5,14 @@ from django.core.handlers.asgi import ASGIHandler
 from django.core.handlers.wsgi import WSGIHandler
 import pytest
 
-from django_dishka.integration import ROOT_CONTAINER_KEY, DishkaMiddleware, setup_dishka
+from django_dishka import ROOT_CONTAINER_KEY, setup_dishka
+from django_dishka.integration import _MIDDLEWARE_PATH
 
 
 if TYPE_CHECKING:
     from asgiref.typing import Scope as ASGIScope
     from dishka import AsyncContainer, Container
     from pytest_django.fixtures import Settings
-
-DISHKA_MIDDLEWARE_PATH = f"{DishkaMiddleware.__module__}.{DishkaMiddleware.__name__}"
 
 
 def test_rejects_non_app_scope_container(container: Container) -> None:
@@ -33,7 +32,7 @@ def test_adds_middleware_only_once(container: Container, settings: Settings) -> 
     setup_dishka(container, app)
     setup_dishka(container, app)
 
-    assert settings.MIDDLEWARE == ["existing.Middleware", DISHKA_MIDDLEWARE_PATH]
+    assert settings.MIDDLEWARE == ["existing.Middleware", _MIDDLEWARE_PATH]
 
 
 def test_wsgi_puts_container_into_environ(container: Container) -> None:

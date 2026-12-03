@@ -3,7 +3,7 @@ import os
 from dishka import make_async_container
 from django.core.asgi import get_asgi_application
 
-from django_dishka.integration import setup_dishka
+from django_dishka import setup_dishka
 from examples.app.providers import GreetingProvider
 
 

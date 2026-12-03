@@ -11,7 +11,7 @@ from django.http import HttpRequest, JsonResponse
 from django.views import View
 from django.views.decorators.http import require_GET
 
-from django_dishka.integration import inject, inject_sync
+from django_dishka import inject, inject_sync
 
 
 @require_GET

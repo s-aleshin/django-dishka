@@ -6,7 +6,7 @@ from django.test import RequestFactory
 from django.views import View
 import pytest
 
-from django_dishka.integration import inject, inject_sync
+from django_dishka import inject, inject_sync
 
 
 if TYPE_CHECKING:

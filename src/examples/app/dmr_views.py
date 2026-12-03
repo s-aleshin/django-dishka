@@ -8,7 +8,7 @@ from dmr import Controller
 from dmr.plugins.msgspec import MsgspecSerializer
 import msgspec
 
-from django_dishka.integration import inject, inject_sync
+from django_dishka import inject, inject_sync
 
 
 class GreetingResponse(msgspec.Struct):
