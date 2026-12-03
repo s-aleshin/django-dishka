@@ -1,9 +1,9 @@
 __all__ = (
-    "GreetingController",
     "AsyncGreetingController",
+    "GreetingController",
 )
 
-from dishka import FromDishka
+from dishka import FromDishka  # noqa: TC002
 from dmr import Controller
 from dmr.plugins.msgspec import MsgspecSerializer
 import msgspec

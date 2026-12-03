@@ -46,6 +46,7 @@ ignore = [
 per-file-ignores = [
     "src/django_dishka/integration.py: WPS111, WPS202, WPS221, WPS347, WPS421, WPS501",
     "tests/*.py: WPS202, WPS221",
+    "settings.py: WPS226, WPS407",
 ]
 
 [dependency-groups]
