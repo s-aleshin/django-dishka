@@ -8,7 +8,7 @@ from .drf_views import (
     GreetingViewSet,
     greeting as create_author_drf,
 )
-from .ninja_views import ninja_api as ninja_api
+from .ninja_views import ninja_api
 
 
 drf_router = SimpleRouter()
