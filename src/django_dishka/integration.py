@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+
 __all__ = (
     "ROOT_CONTAINER_KEY",
     "DishkaMiddleware",
@@ -7,7 +10,12 @@ __all__ = (
     "setup_dishka",
 )
 
-from typing import TYPE_CHECKING, Any, cast, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    cast,
+    overload,
+)
 
 from dishka import AsyncContainer, Container, Provider, Scope, from_context
 from dishka.integrations.base import wrap_injection
@@ -22,8 +30,8 @@ from django.views import View
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterable
-    from wsgiref.types import StartResponse, WSGIApplication, WSGIEnvironment
 
+    from _typeshed.wsgi import StartResponse, WSGIApplication, WSGIEnvironment
     from asgiref.typing import (
         ASGI3Application,
         ASGIReceiveCallable,
@@ -89,8 +97,8 @@ class DishkaMiddleware(MiddlewareMixin):
         request: HttpRequest,
         expected_type: type[ContainerT],
     ) -> ContainerT:
-        transport_context = request.scope if isinstance(request, ASGIRequest) else request.META
-        container = cast("dict[str, Any]", transport_context).get(ROOT_CONTAINER_KEY)
+        context = request.scope if isinstance(request, ASGIRequest) else request.META
+        container = cast("dict[str, Any]", context).get(ROOT_CONTAINER_KEY)
         if not isinstance(container, expected_type):
             msg = (
                 f"{self.__class__.__name__} expected a root {expected_type.__name__}. "

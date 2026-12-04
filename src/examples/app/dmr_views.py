@@ -3,7 +3,7 @@ __all__ = (
     "GreetingController",
 )
 
-from dishka import FromDishka  # noqa: TC002
+from dishka import FromDishka
 from dmr import Controller
 from dmr.plugins.msgspec import MsgspecSerializer
 import msgspec

@@ -1,12 +1,12 @@
 [project]
 name = "django-dishka"
 version = "0.1.0"
-description = "Dishka dependency injection integration for Django with sync and async support."
+description = "Dishka dependency injection integration for Django, Django REST Framework, Django Ninja, and Django Modern Rest."
 readme = "README.md"
 authors = [
     { name = "Sergei Aleshin", email = "sergei.aleshin@alludo.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = [
@@ -14,19 +14,33 @@ dependencies = [
     "django>=5",
 ]
 classifiers = [
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.14",
+    "Development Status :: 4 - Beta",
     "Framework :: Django",
-    "Topic :: Software Development :: Libraries",
-    "Typing :: Typed",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
-    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
 ]
-keywords = ["django", "dishka", "dependency injection", "di", "async"]
+keywords = [
+    "django",
+    "dishka",
+    "dependency injection",
+    "di",
+    "ioc",
+    "django-rest-framework",
+    "drf",
+    "django-ninja",
+    "django-modern-rest",
+    "dmr",
+    "async",
+]
 
 [build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
+requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.flake8]
@@ -41,7 +55,7 @@ ignore = [
     "WPS201", "WPS237",
     "WPS300", "WPS305", "WPS306", "WPS332", "WPS348",
     "WPS410", "WPS412", "WPS430", "WPS476",
-    "WPS602", "WPS604", "WPS605",]
+    "WPS602", "WPS604", "WPS605", ]
 
 per-file-ignores = [
     "src/django_dishka/integration.py: WPS111, WPS202, WPS221, WPS347, WPS421, WPS501",
@@ -53,22 +67,20 @@ per-file-ignores = [
 dev = [
     "django-modern-rest[msgspec]>=0.17.0",
     "django-ninja>=1.8.0",
-    "django-stubs>=6.1.2",
-    "djangorestframework>=3.18.3",
+    "django-stubs>=5",
+    "djangorestframework>=3.17",
     "mypy>=2.4.1",
+    "nox>=2025.5.1",
     "pytest>=8.4.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
     "ruff>=0.17.6",
-    "uvicorn>=0.55.0",
+    "uvicorn>=0.30.0",
 ]
 
 [tool.mypy]
-python_version = "3.14"
+files = "src/django_dishka"
 strict = true
-mypy_path = "src"
-
-[[tool.mypy.overrides]]
-module = "tests.test_inject"
-disable_error_code = ["call-arg"]
+strict_bytes = true
+local_partial_types = true

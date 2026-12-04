@@ -4,19 +4,14 @@ __all__ = (
     "greeting",
 )
 
-from typing import TYPE_CHECKING
-
-from dishka import FromDishka  # noqa: TC002
+from dishka import FromDishka
 from rest_framework.decorators import action, api_view
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
 
 from django_dishka import inject_sync
-
-
-if TYPE_CHECKING:
-    from rest_framework.request import Request
 
 
 @api_view(["GET"])

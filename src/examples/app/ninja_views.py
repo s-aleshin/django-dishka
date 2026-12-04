@@ -1,13 +1,8 @@
-from typing import TYPE_CHECKING
-
-from dishka import FromDishka  # noqa: TC002
+from dishka import FromDishka
+from django.http import HttpRequest
 from ninja import NinjaAPI, Schema
 
 from django_dishka import inject, inject_sync
-
-
-if TYPE_CHECKING:
-    from django.http import HttpRequest
 
 
 class GreetingResponse(Schema):
