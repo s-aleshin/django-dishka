@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections.abc import AsyncIterator, Callable, Iterator
 
 from dishka import AsyncContainer, Container, Provider, Scope, make_async_container, make_container, provide

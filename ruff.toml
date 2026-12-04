@@ -3,7 +3,7 @@ extend-exclude = ["manage.py"]
 line-length = 120
 indent-width = 4
 output-format = "grouped"
-target-version = "py314"
+target-version = "py312"
 
 [format]
 quote-style = "double"

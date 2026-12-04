@@ -22,7 +22,7 @@ urlpatterns = [
     path("drf/sync/fbv/greeting/", create_author_drf, name="drf_fbv_greeting"),
     path("drf/sync/cbv/greeting/", GreetingAPIView.as_view(), name="drf_cbv_greeting"),
     path("drf/sync/viewset/", include(drf_router.urls)),
+    path("ninja/", ninja_api.urls),
     path("dmr/sync/greeting/", GreetingController.as_view(), name="dmr_sync_greeting"),
     path("dmr/async/greeting/", AsyncGreetingController.as_view(), name="dmr_async_greeting"),
-    path("ninja/", ninja_api.urls),
 ]

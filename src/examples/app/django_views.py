@@ -6,7 +6,7 @@ __all__ = (
 )
 
 
-from dishka import FromDishka  # noqa: TC002
+from dishka import FromDishka
 from django.http import HttpRequest, JsonResponse
 from django.views import View
 from django.views.decorators.http import require_GET
