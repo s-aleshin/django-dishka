@@ -1,6 +1,6 @@
 [project]
 name = "django-dishka"
-version = "0.1.0"
+version = "0.1.1"
 description = "Dishka dependency injection integration for Django, Django REST Framework, Django Ninja, and Django Modern Rest."
 readme = "README.md"
 authors = [
