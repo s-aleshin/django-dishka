@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Dishka dependency injection integration for Django, Django REST Framework, Django Ninja, and Django Modern Rest."
 readme = "README.md"
 authors = [
-    { name = "Sergei Aleshin", email = "sergei.aleshin@alludo.com" }
+    { name = "Sergei Aleshin", email = "formats_trinket7c@icloud.com" }
 ]
 requires-python = ">=3.12"
 license = "Apache-2.0"
