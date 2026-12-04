@@ -1,9 +1,9 @@
 # Django integration for Dishka
 
 [![CI](https://github.com/s-aleshin/django-dishka/actions/workflows/ci.yml/badge.svg?event=push)](https://github.com/s-aleshin/django-dishka/actions/workflows/ci.yml)
-![Python Version](https://img.shields.io/pypi/pyversions/django-dishka)
+![Python Version](https://img.shields.io/pypi/pyversions/django-dishka.svg)
 [![License](https://img.shields.io/github/license/s-aleshin/django-dishka)](https://github.com/s-aleshin/django-dishka/blob/main/LICENSE)
-![Version](https://img.shields.io/pypi/v/django-dishka)
+![Version](https://img.shields.io/pypi/v/django-dishka.svg)
 
 This package provides integration of [Dishka](https://github.com/reagento/dishka) DI framework and [Django](https://github.com/django/django), with typing, sync and async support.
 
@@ -31,35 +31,39 @@ uv add django-dishka
 
 ## How to use
 
-1. Import
+1. Create a provider. On *REQUEST* scope you can also use `HttpRequest` as a factory parameter (requires `DjangoProvider`)
 
 ```python
-from dishka import FromDishka, Provider, Scope, provide
-from django_dishka import DjangoProvider, inject, inject_sync, setup_dishka
-```
+from dishka import Provider, Scope, provide
 
-2. Create provider. You can use `HttpRequest` as a factory parameter, it is available on *REQUEST* scope
 
-```python
 class YourProvider(Provider):
     @provide(scope=Scope.REQUEST)
-    def create_x(self, request: HttpRequest) -> X: ...
+    def get_magic_number(self) -> int:
+        return 42
 ```
 
-3. Mark handler parameters which are to be injected with `FromDishka[]` and decorate the handler with `@inject_sync` (sync) or `@inject` (async)
+2. Mark handler parameters to inject with `FromDishka[]` and decorate the handler with `@inject_sync` (sync) or `@inject` (async)
 
 ```python
+from dishka import FromDishka
+from django.http import HttpRequest, HttpResponse
+from django_dishka import inject, inject_sync
+
+
 @inject_sync
-def view(request: HttpRequest, x: FromDishka[X]) -> HttpResponse: ...
+def view(request: HttpRequest, magic_number: FromDishka[int]) -> HttpResponse:
+    return HttpResponse(f"magic_number={magic_number}")
 
 
 @inject
-async def async_view(request: HttpRequest, x: FromDishka[X]) -> HttpResponse: ...
+async def async_view(request: HttpRequest, magic_number: FromDishka[int]) -> HttpResponse:
+    return HttpResponse(f"magic_number={magic_number}")
 ```
 
 For class-based views decorate the methods (`get`, `post`, etc.).
 
-4. *(optional)* Add `DishkaMiddleware` **to the end** of `MIDDLEWARE`. If you don't, `setup_dishka` will add it automatically
+3. *(optional)* Add `DishkaMiddleware` **to the end** of `MIDDLEWARE`. If you skip it, `setup_dishka` adds it automatically
 
 ```python
 MIDDLEWARE = [
@@ -68,7 +72,7 @@ MIDDLEWARE = [
 ]
 ```
 
-5. Create container and setup `dishka` integration. Use `DjangoProvider()` if you are going to use `HttpRequest` in providers
+4. Create a container and set up the integration. `DjangoProvider()` is only needed if providers use `HttpRequest`
 
 ```python
 # wsgi.py
