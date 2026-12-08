@@ -10,6 +10,7 @@ __all__ = (
     "setup_dishka",
 )
 
+from inspect import iscoroutinefunction, markcoroutinefunction
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -24,7 +25,6 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.handlers.asgi import ASGIHandler, ASGIRequest
 from django.core.handlers.wsgi import WSGIHandler
 from django.http import HttpRequest, HttpResponseBase
-from django.utils.deprecation import MiddlewareMixin
 from django.views import View
 
 
@@ -70,7 +70,16 @@ def inject[**P, T](func: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]
     )
 
 
-class DishkaMiddleware(MiddlewareMixin):
+class DishkaMiddleware:
+    sync_capable = True
+    async_capable = True
+
+    def __init__(self, get_response: Callable[[HttpRequest], ResponseT]) -> None:
+        self.get_response = get_response
+        self.async_mode = iscoroutinefunction(self.get_response)
+        if self.async_mode:
+            markcoroutinefunction(self)
+
     def __call__(self, request: HttpRequest) -> ResponseT:
         if self.async_mode:
             return self.__acall__(request)
