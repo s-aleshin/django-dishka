@@ -18,66 +18,99 @@ if TYPE_CHECKING:
 
 
 @inject_sync
-def sync_view(_: HttpRequest, greeting: FromDishka[str]) -> HttpResponse:
+def sync_view(
+    _request: HttpRequest,
+    greeting: FromDishka[str],
+) -> HttpResponse:
     return HttpResponse(greeting)
 
 
 @inject
-async def async_view(_: HttpRequest, greeting: FromDishka[str]) -> HttpResponse:
+async def async_view(
+    _request: HttpRequest,
+    greeting: FromDishka[str],
+) -> HttpResponse:
     return HttpResponse(greeting)
 
 
 class SyncClassView(View):
     @inject_sync
-    def get(self, _: HttpRequest, greeting: FromDishka[str]) -> HttpResponse:
+    def get(
+        self,
+        _request: HttpRequest,
+        greeting: FromDishka[str],
+    ) -> HttpResponse:
         return HttpResponse(greeting)
 
 
 class AsyncClassView(View):
     @inject
-    async def get(self, _: HttpRequest, greeting: FromDishka[str]) -> HttpResponse:
+    async def get(
+        self,
+        _request: HttpRequest,
+        greeting: FromDishka[str],
+    ) -> HttpResponse:
         return HttpResponse(greeting)
 
 
-_EXPECTED_RESULT = b"hello"
+_HELLO = b"hello"
 
 
-def test_inject_sync_function(container: Container, request_factory: RequestFactoryMaker) -> None:
+def test_injection_to_sync_view_function(
+    container: Container,
+    request_factory: RequestFactoryMaker,
+) -> None:
     with container() as request_container:
-        response = sync_view(request_factory(request_container))
-    assert response.content == _EXPECTED_RESULT
+        response = sync_view(request_factory(request_container))  # type: ignore[call-arg]
+
+    assert response.content == _HELLO
 
 
-async def test_inject_async_function(async_container: AsyncContainer, request_factory: RequestFactoryMaker) -> None:
+async def test_injection_to_async_view_function(
+    async_container: AsyncContainer,
+    request_factory: RequestFactoryMaker,
+) -> None:
     async with async_container() as request_container:
-        response = await async_view(request_factory(request_container))
-    assert response.content == _EXPECTED_RESULT
+        response = await async_view(request_factory(request_container))  # type: ignore[call-arg]
+
+    assert response.content == _HELLO
 
 
-def test_inject_sync_view_method(container: Container, request_factory: RequestFactoryMaker) -> None:
+def test_injection_to_sync_view_method(
+    container: Container,
+    request_factory: RequestFactoryMaker,
+) -> None:
     with container() as request_container:
         request = request_factory(request_container)
-        response = SyncClassView(request=request).get(request)
-    assert response.content == _EXPECTED_RESULT
+        response = SyncClassView(request=request).get(request)  # type: ignore[call-arg]
+
+    assert response.content == _HELLO
 
 
-async def test_inject_async_view_method(async_container: AsyncContainer, request_factory: RequestFactoryMaker) -> None:
+async def test_injection_to_async_view_method(
+    async_container: AsyncContainer,
+    request_factory: RequestFactoryMaker,
+) -> None:
     async with async_container() as request_container:
         request = request_factory(request_container)
-        response = await AsyncClassView(request=request).get(request)
-    assert response.content == _EXPECTED_RESULT
+        response = await AsyncClassView(request=request).get(request)  # type: ignore[call-arg]
+
+    assert response.content == _HELLO
 
 
-def test_no_request_scope() -> None:
-    with pytest.raises(RuntimeError):
-        sync_view(RequestFactory().get("/"))
+def test_request_without_container() -> None:
+    with pytest.raises(RuntimeError, match="No active Dishka request scope"):
+        sync_view(RequestFactory().get("/"))  # type: ignore[call-arg]
 
 
-def test_no_request_argument() -> None:
-    with pytest.raises(RuntimeError):
-        sync_view()
+def test_call_without_request() -> None:
+    with pytest.raises(RuntimeError, match="No active Dishka request scope"):
+        sync_view()  # type: ignore[call-arg]
 
 
-async def test_wrong_container_type(container: Container, request_factory: RequestFactoryMaker) -> None:
-    with container() as request_container, pytest.raises(TypeError):
-        await async_view(request_factory(request_container))
+async def test_async_view_with_sync_container(
+    container: Container,
+    request_factory: RequestFactoryMaker,
+) -> None:
+    with container() as request_container, pytest.raises(TypeError, match="Expected AsyncContainer"):
+        await async_view(request_factory(request_container))  # type: ignore[call-arg]

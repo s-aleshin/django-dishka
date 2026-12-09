@@ -29,12 +29,12 @@ from .constants import DJANGO_DISHKA
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-
 type AnyContainerT = Container | AsyncContainer
 type ResponseT = HttpResponseBase | Awaitable[HttpResponseBase]
 
 
 _REQUEST_CONTAINER_ATTR = "_dishka_request_container"
+_REQUEST_EXCEPTION_ATTR = "_dishka_request_exception"
 
 
 class DjangoProvider(Provider):
@@ -86,21 +86,53 @@ class DishkaMiddleware:
             return self.__acall__(request)
 
         root = cast("Container", self.root_container)
-        with root({HttpRequest: request}, scope=Scope.REQUEST) as container:
-            setattr(request, _REQUEST_CONTAINER_ATTR, container)
-            try:
-                return self.get_response(request)
+        container = root({HttpRequest: request}, scope=Scope.REQUEST)
+        setattr(request, _REQUEST_CONTAINER_ATTR, container)
+
+        try:
+            return self.get_response(request)
+        except BaseException as exc:
+            # Save exceptions that escape get_response() so Dishka's finalizers
+            # receive the original error when the request scope closes.
+            setattr(request, _REQUEST_EXCEPTION_ATTR, exc)
+            raise
+        finally:
+            try:  # noqa: WPS505
+                container.close(self._pop_exception(request))
             finally:
+                # Detach the container from the request even if a finalizer raises.
                 delattr(request, _REQUEST_CONTAINER_ATTR)
 
     async def __acall__(self, request: HttpRequest) -> HttpResponseBase:
         root = cast("AsyncContainer", self.root_container)
-        async with root({HttpRequest: request}, scope=Scope.REQUEST) as container:
-            setattr(request, _REQUEST_CONTAINER_ATTR, container)
-            try:
-                return await cast("Awaitable[HttpResponseBase]", self.get_response(request))
+        container = root({HttpRequest: request}, scope=Scope.REQUEST)
+        setattr(request, _REQUEST_CONTAINER_ATTR, container)
+
+        try:
+            return await cast("Awaitable[HttpResponseBase]", self.get_response(request))
+        except BaseException as exc:
+            # Save exceptions that escape get_response() so Dishka's finalizers
+            # receive the original error when the request scope closes.
+            setattr(request, _REQUEST_EXCEPTION_ATTR, exc)
+            raise
+        finally:
+            try:  # noqa: WPS505
+                await container.close(self._pop_exception(request))
             finally:
+                # Detach the container from the request even if a finalizer raises.
                 delattr(request, _REQUEST_CONTAINER_ATTR)
+
+    def process_exception(self, request: HttpRequest, exception: BaseException) -> None:
+        # Django converts view errors into HTTP responses before
+        # get_response() returns. We need to save it so providers can react to the failure.
+        # https://docs.djangoproject.com/en/6.1/topics/http/middleware/#exception-handling
+        setattr(request, _REQUEST_EXCEPTION_ATTR, exception)
+
+    def _pop_exception(self, request: HttpRequest) -> BaseException | None:
+        exception = getattr(request, _REQUEST_EXCEPTION_ATTR, None)
+        if exception is not None:
+            delattr(request, _REQUEST_EXCEPTION_ATTR)
+        return exception
 
 
 @dataclass(frozen=True)

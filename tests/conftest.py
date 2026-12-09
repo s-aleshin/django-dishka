@@ -4,14 +4,30 @@ from collections.abc import AsyncIterator, Callable, Iterator
 
 from dishka import AsyncContainer, Container, Provider, Scope, make_async_container, make_container, provide
 from django.http import HttpRequest
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 import pytest
 
-from django_dishka import DjangoProvider
+from django_dishka import DjangoProvider, setup_dishka
 from django_dishka.integration import _REQUEST_CONTAINER_ATTR
+
+from .ioc import released
 
 
 RequestFactoryMaker = Callable[[Container | AsyncContainer], HttpRequest]
+DishkaSettings = Callable[[str], override_settings]
+
+
+@pytest.fixture(autouse=True)
+def _reset_released() -> None:
+    released.reset_mock(side_effect=True)
+
+
+@pytest.fixture
+def dishka_settings() -> DishkaSettings:
+    def configure(source: str) -> override_settings:
+        return override_settings(DJANGO_DISHKA=setup_dishka(source))
+
+    return configure
 
 
 class GreetingProvider(Provider):

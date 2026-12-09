@@ -28,9 +28,9 @@ ignore = [
     "CPY001"]
 
 external = [
-    "WPS111",
+    "WPS111", "WPS118",
     "WPS210", "WPS211", "WPS213", "WPS214", "WPS221", "WPS226", "WPS234",
-    "WPS501",
+    "WPS501", "WPS505",
     "WPS601"]
 
 
