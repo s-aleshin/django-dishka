@@ -1,5 +1,7 @@
+from .checks import check_middleware_installed  # noqa:F401
+from .constants import DJANGO_DISHKA, MIDDLEWARE_PATH
 from .integration import (
-    ROOT_CONTAINER_KEY,
+    DishkaConfig,
     DishkaMiddleware,
     DjangoProvider,
     inject,
@@ -9,7 +11,9 @@ from .integration import (
 
 
 __all__ = (
-    "ROOT_CONTAINER_KEY",
+    "DJANGO_DISHKA",
+    "MIDDLEWARE_PATH",
+    "DishkaConfig",
     "DishkaMiddleware",
     "DjangoProvider",
     "inject",
