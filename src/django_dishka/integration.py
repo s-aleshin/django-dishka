@@ -2,7 +2,7 @@ from __future__ import annotations
 
 
 __all__ = (
-    "ROOT_CONTAINER_KEY",
+    "DishkaConfig",
     "DishkaMiddleware",
     "DjangoProvider",
     "inject",
@@ -10,43 +10,30 @@ __all__ = (
     "setup_dishka",
 )
 
+from dataclasses import dataclass
+from functools import cached_property
 from inspect import iscoroutinefunction, markcoroutinefunction
-from typing import (
-    TYPE_CHECKING,
-    Any,
-    cast,
-    overload,
-)
+from typing import TYPE_CHECKING, cast
 
 from dishka import AsyncContainer, Container, Provider, Scope, from_context
 from dishka.integrations.base import wrap_injection
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.core.handlers.asgi import ASGIHandler, ASGIRequest
-from django.core.handlers.wsgi import WSGIHandler
 from django.http import HttpRequest, HttpResponseBase
+from django.utils.module_loading import import_string
 from django.views import View
+
+from .constants import DJANGO_DISHKA
 
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Iterable
-
-    from _typeshed.wsgi import StartResponse, WSGIApplication, WSGIEnvironment
-    from asgiref.typing import (
-        ASGI3Application,
-        ASGIReceiveCallable,
-        ASGISendCallable,
-        HTTPScope,
-        Scope as ASGIScope,
-    )
+    from collections.abc import Awaitable, Callable
 
 
 type AnyContainerT = Container | AsyncContainer
-type ApplicationT = WSGIApplication | ASGI3Application
 type ResponseT = HttpResponseBase | Awaitable[HttpResponseBase]
 
-ROOT_CONTAINER_KEY = "dishka_container"
-_MIDDLEWARE_PATH = "django_dishka.DishkaMiddleware"
+
 _REQUEST_CONTAINER_ATTR = "_dishka_request_container"
 
 
@@ -80,11 +67,25 @@ class DishkaMiddleware:
         if self.async_mode:
             markcoroutinefunction(self)
 
+        config = getattr(settings, DJANGO_DISHKA, None)
+        if not isinstance(config, DishkaConfig):
+            msg = f"settings.{DJANGO_DISHKA} must be set to the result of setup_dishka()."
+            raise ImproperlyConfigured(msg)
+
+        expected_type = AsyncContainer if self.async_mode else Container
+        if not isinstance(config.root_container, expected_type):
+            msg = (
+                f"{config.container_source!r} resolved to {type(config.root_container).__name__}, "
+                f"but {expected_type.__name__} is required in {'async' if self.async_mode else 'sync'} mode."
+            )
+            raise ImproperlyConfigured(msg)
+        self.root_container = config.root_container
+
     def __call__(self, request: HttpRequest) -> ResponseT:
         if self.async_mode:
             return self.__acall__(request)
 
-        root = self._root_container(request, Container)
+        root = cast("Container", self.root_container)
         with root({HttpRequest: request}, scope=Scope.REQUEST) as container:
             setattr(request, _REQUEST_CONTAINER_ATTR, container)
             try:
@@ -93,7 +94,7 @@ class DishkaMiddleware:
                 delattr(request, _REQUEST_CONTAINER_ATTR)
 
     async def __acall__(self, request: HttpRequest) -> HttpResponseBase:
-        root = self._root_container(request, AsyncContainer)
+        root = cast("AsyncContainer", self.root_container)
         async with root({HttpRequest: request}, scope=Scope.REQUEST) as container:
             setattr(request, _REQUEST_CONTAINER_ATTR, container)
             try:
@@ -101,68 +102,30 @@ class DishkaMiddleware:
             finally:
                 delattr(request, _REQUEST_CONTAINER_ATTR)
 
-    def _root_container[ContainerT: AnyContainerT](
-        self,
-        request: HttpRequest,
-        expected_type: type[ContainerT],
-    ) -> ContainerT:
-        context = request.scope if isinstance(request, ASGIRequest) else request.META
-        container = cast("dict[str, Any]", context).get(ROOT_CONTAINER_KEY)
-        if not isinstance(container, expected_type):
-            msg = (
-                f"{self.__class__.__name__} expected a root {expected_type.__name__}. "
-                "Wrap the application with setup_dishka() and register "
-                f"{self.__class__.__name__} last in MIDDLEWARE."
-            )
+
+@dataclass(frozen=True)
+class DishkaConfig:
+    container_source: str
+
+    @cached_property
+    def root_container(self) -> AnyContainerT:
+        source = import_string(self.container_source)
+        container = source if isinstance(source, Container | AsyncContainer) else source()
+        if not isinstance(container, Container | AsyncContainer):
+            msg = f"{self.container_source!r} must resolve to a Container or AsyncContainer."
+            raise ImproperlyConfigured(msg)
+        if container.scope is not Scope.APP:
+            msg = f"{self.container_source!r} must be a container at Scope.APP."
             raise ImproperlyConfigured(msg)
         return container
 
 
-@overload
-def setup_dishka(container: Container, app: WSGIHandler) -> WSGIApplication: ...
-
-
-@overload
-def setup_dishka(container: AsyncContainer, app: ASGIHandler) -> ASGI3Application: ...
-
-
-def setup_dishka(
-    container: AnyContainerT,
-    app: WSGIHandler | ASGIHandler,
-) -> ApplicationT:
-    if container.scope is not Scope.APP:
-        msg = "setup_dishka() requires a container at Scope.APP."
+def setup_dishka(source: str) -> DishkaConfig:
+    normalized_source = source.strip()
+    if not normalized_source:
+        msg = "setup_dishka() requires a non-empty dotted path to a container or a container factory."
         raise ValueError(msg)
-
-    if settings.MIDDLEWARE[-1] != _MIDDLEWARE_PATH:
-        settings.MIDDLEWARE.append(_MIDDLEWARE_PATH)
-
-    match container, app:
-        case Container(), WSGIHandler():
-            return _wrap_wsgi(container, app)
-        case AsyncContainer(), ASGIHandler():
-            return _wrap_asgi(container, app)
-        case _:
-            msg = "Use Container with WSGIHandler or AsyncContainer with ASGIHandler."
-            raise TypeError(msg)
-
-
-def _wrap_wsgi(container: Container, app: WSGIApplication) -> WSGIApplication:
-    def application(environ: WSGIEnvironment, start_response: StartResponse) -> Iterable[bytes]:
-        return app({**environ, ROOT_CONTAINER_KEY: container}, start_response)
-
-    return application
-
-
-def _wrap_asgi(container: AsyncContainer, handler: ASGIHandler) -> ASGI3Application:
-    async def application(scope: ASGIScope, receive: ASGIReceiveCallable, send: ASGISendCallable) -> None:
-        if scope["type"] == "http":
-            scope = cast("HTTPScope", {**scope, ROOT_CONTAINER_KEY: container})
-
-        app = cast("ASGI3Application", cast("object", handler))
-        await app(scope, receive, send)
-
-    return application
+    return DishkaConfig(container_source=source)
 
 
 def _get_request_container[ContainerT: AnyContainerT](

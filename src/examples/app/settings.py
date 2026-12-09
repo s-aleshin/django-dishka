@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 
+from django_dishka import setup_dishka
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -50,6 +52,9 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_dishka.DishkaMiddleware",
 ]
+
+# Use "examples.app.ioc.make_async_app_container" when serving via ASGI.
+DJANGO_DISHKA = setup_dishka("examples.app.ioc.make_sync_container")
 
 ROOT_URLCONF = "app.urls"
 

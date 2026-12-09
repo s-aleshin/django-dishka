@@ -63,7 +63,7 @@ async def async_view(request: HttpRequest, magic_number: FromDishka[int]) -> Htt
 
 For class-based views decorate the methods (`get`, `post`, etc.).
 
-3. *(optional)* Add `DishkaMiddleware` **to the end** of `MIDDLEWARE`. If you skip it, `setup_dishka` adds it automatically
+3. Add `DishkaMiddleware` **to the end** of `MIDDLEWARE`
 
 ```python
 MIDDLEWARE = [
@@ -72,19 +72,23 @@ MIDDLEWARE = [
 ]
 ```
 
-4. Create a container and set up the integration. `DjangoProvider()` is only needed if providers use `HttpRequest`
+4. Create a container (or a zero-argument factory) in a module of your project. `DjangoProvider()` is only needed if providers use `HttpRequest`
 
 ```python
-# wsgi.py
-container = make_container(YourProvider(), DjangoProvider())
-application = setup_dishka(container, get_wsgi_application())
+# ioc.py
+def make_app_container() -> Container:  # AsyncContainer under ASGI
+    return make_container(YourProvider(), DjangoProvider())
 ```
 
+5. Point `DISHKA_CONFIG` to it in `settings.py`. The path is imported lazily, a factory is called once
+
 ```python
-# asgi.py
-container = make_async_container(YourProvider(), DjangoProvider())
-application = setup_dishka(container, get_asgi_application())
+from django_dishka import setup_dishka
+
+DISHKA_CONFIG = setup_dishka("myproject.ioc.make_app_container")
 ```
+
+Use `Container` for WSGI and `AsyncContainer` for ASGI. `wsgi.py` / `asgi.py` stay unchanged.
 
 ## Examples
 
