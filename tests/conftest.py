@@ -7,7 +7,7 @@ from django.http import HttpRequest
 from django.test import RequestFactory, override_settings
 import pytest
 
-from django_dishka import DjangoProvider, setup_dishka
+from django_dishka import MIDDLEWARE_PATH, DjangoProvider, setup_dishka
 from django_dishka.integration import _REQUEST_CONTAINER_ATTR
 
 from .ioc import released
@@ -20,6 +20,16 @@ DishkaSettings = Callable[[str], override_settings]
 @pytest.fixture(autouse=True)
 def _reset_released() -> None:
     released.reset_mock(side_effect=True)
+
+
+@pytest.fixture
+def middleware_settings(request: pytest.FixtureRequest) -> Iterator[None]:
+    # Each test module defines its own urlpatterns, so the urlconf is the module itself.
+    with override_settings(
+        ROOT_URLCONF=request.module.__name__,
+        MIDDLEWARE=[MIDDLEWARE_PATH],
+    ):
+        yield
 
 
 @pytest.fixture

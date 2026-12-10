@@ -10,16 +10,18 @@ __all__ = (
     "setup_dishka",
 )
 
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from inspect import iscoroutinefunction, markcoroutinefunction
 from typing import TYPE_CHECKING, cast
 
+from asgiref.sync import sync_to_async
 from dishka import AsyncContainer, Container, Provider, Scope, from_context
 from dishka.integrations.base import wrap_injection
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.http import HttpRequest, HttpResponseBase
+from django.http import HttpRequest, HttpResponseBase, StreamingHttpResponse
 from django.utils.module_loading import import_string
 from django.views import View
 
@@ -57,6 +59,34 @@ def inject[**P, T](func: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]
     )
 
 
+@dataclass(frozen=True)
+class DishkaConfig:
+    container_source: str
+
+    @cached_property
+    def root_container(self) -> AnyContainerT:
+        source = import_string(self.container_source)
+        container = source if isinstance(source, Container | AsyncContainer) else source()
+
+        if not isinstance(container, Container | AsyncContainer):
+            msg = f"{self.container_source!r} must resolve to a Container or AsyncContainer."
+            raise ImproperlyConfigured(msg)
+
+        if container.scope is not Scope.APP:
+            msg = f"{self.container_source!r} must be a container at Scope.APP."
+            raise ImproperlyConfigured(msg)
+
+        return container
+
+
+def setup_dishka(source: str) -> DishkaConfig:
+    normalized_source = source.strip()
+    if not normalized_source:
+        msg = "setup_dishka() requires a non-empty dotted path to a container or a container factory."
+        raise ValueError(msg)
+    return DishkaConfig(container_source=source)
+
+
 class DishkaMiddleware:
     sync_capable = True
     async_capable = True
@@ -81,7 +111,7 @@ class DishkaMiddleware:
             raise ImproperlyConfigured(msg)
         self.root_container = config.root_container
 
-    def __call__(self, request: HttpRequest) -> ResponseT:
+    def __call__(self, request: HttpRequest) -> ResponseT:  # noqa: C901
         if self.async_mode:
             return self.__acall__(request)
 
@@ -89,16 +119,29 @@ class DishkaMiddleware:
         container = root({HttpRequest: request}, scope=Scope.REQUEST)
         setattr(request, _REQUEST_CONTAINER_ATTR, container)
 
+        streaming = False
         try:
-            return self.get_response(request)
+            response = self.get_response(request)
+            if isinstance(response, StreamingHttpResponse):
+                # The body is sent after get_response() returns, so the scope must outlive it.
+                # Sync chain: the server always calls response.close() when the response is finished
+                # (https://peps.python.org/pep-3333/#the-application-framework-side),
+                # so the scope is closed there and streaming_content is left untouched.
+                # Wrapping it in a generator would stop FileResponse from using wsgi.file_wrapper (sendfile).
+                # Trade-off: errors raised while the body is being sent do not reach finalizers.
+                _close_scope_with_response(response, container)
+                streaming = True
         except BaseException as exc:
             # Save exceptions that escape get_response() so Dishka's finalizers
             # receive the original error when the request scope closes.
             setattr(request, _REQUEST_EXCEPTION_ATTR, exc)
             raise
+        else:
+            return response
         finally:
             try:  # noqa: WPS505
-                container.close(self._pop_exception(request))
+                if not streaming:
+                    container.close(_pop_exception(request))
             finally:
                 # Detach the container from the request even if a finalizer raises.
                 delattr(request, _REQUEST_CONTAINER_ATTR)
@@ -108,56 +151,87 @@ class DishkaMiddleware:
         container = root({HttpRequest: request}, scope=Scope.REQUEST)
         setattr(request, _REQUEST_CONTAINER_ATTR, container)
 
+        streaming = False
         try:
-            return await cast("Awaitable[HttpResponseBase]", self.get_response(request))
+            response = await cast("Awaitable[HttpResponseBase]", self.get_response(request))
+            if isinstance(response, StreamingHttpResponse):
+                # Async chain: response.close() is synchronous, so it cannot await AsyncContainer.close().
+                # Instead the scope is closed when the async body iterator finishes.
+                # The wrapper adds a little iteration overhead, but wsgi.file_wrapper is not used here anyway,
+                # and it lets us pass body errors to finalizers.
+                response.streaming_content = _aclose_after_stream(response.streaming_content, container)
+                streaming = True
         except BaseException as exc:
             # Save exceptions that escape get_response() so Dishka's finalizers
             # receive the original error when the request scope closes.
             setattr(request, _REQUEST_EXCEPTION_ATTR, exc)
             raise
+        else:
+            return response
         finally:
             try:  # noqa: WPS505
-                await container.close(self._pop_exception(request))
+                if not streaming:
+                    await container.close(_pop_exception(request))
             finally:
                 # Detach the container from the request even if a finalizer raises.
                 delattr(request, _REQUEST_CONTAINER_ATTR)
 
     def process_exception(self, request: HttpRequest, exception: BaseException) -> None:
-        # Django converts view errors into HTTP responses before
-        # get_response() returns. We need to save it so providers can react to the failure.
+        # Django converts view errors into HTTP responses before get_response() returns.
+        # We need to save it so Dishka providers can react to the failure.
         # https://docs.djangoproject.com/en/6.1/topics/http/middleware/#exception-handling
         setattr(request, _REQUEST_EXCEPTION_ATTR, exception)
 
-    def _pop_exception(self, request: HttpRequest) -> BaseException | None:
-        exception = getattr(request, _REQUEST_EXCEPTION_ATTR, None)
-        if exception is not None:
-            delattr(request, _REQUEST_EXCEPTION_ATTR)
-        return exception
+
+def _close_scope_with_response(response: StreamingHttpResponse, container: Container) -> None:
+    original_close = response.close
+    closed = False
+
+    def close() -> None:
+        nonlocal closed  # noqa: WPS420
+        try:
+            # Close the scope before original_close(), which fires request_finished
+            # and may close resources that finalizers still use.
+            if not closed:
+                closed = True
+                container.close()
+        finally:
+            original_close()
+
+    response.close = close  # type: ignore[method-assign]
 
 
-@dataclass(frozen=True)
-class DishkaConfig:
-    container_source: str
-
-    @cached_property
-    def root_container(self) -> AnyContainerT:
-        source = import_string(self.container_source)
-        container = source if isinstance(source, Container | AsyncContainer) else source()
-        if not isinstance(container, Container | AsyncContainer):
-            msg = f"{self.container_source!r} must resolve to a Container or AsyncContainer."
-            raise ImproperlyConfigured(msg)
-        if container.scope is not Scope.APP:
-            msg = f"{self.container_source!r} must be a container at Scope.APP."
-            raise ImproperlyConfigured(msg)
-        return container
+async def _aiter_chunks(chunks: Iterator[bytes] | AsyncIterator[bytes]) -> AsyncIterator[bytes]:
+    if isinstance(chunks, AsyncIterator):
+        async for chunk in chunks:
+            yield chunk
+        return
+    # Django also reads a sync stream fully via sync_to_async before sending it under ASGI,
+    # so a body error surfaces before the first chunk. Use an async generator for real streaming.
+    for chunk in await sync_to_async(list)(chunks):  # type: ignore[call-arg]
+        yield chunk
 
 
-def setup_dishka(source: str) -> DishkaConfig:
-    normalized_source = source.strip()
-    if not normalized_source:
-        msg = "setup_dishka() requires a non-empty dotted path to a container or a container factory."
-        raise ValueError(msg)
-    return DishkaConfig(container_source=source)
+async def _aclose_after_stream(
+    chunks: Iterator[bytes] | AsyncIterator[bytes],
+    container: AsyncContainer,
+) -> AsyncIterator[bytes]:
+    error = None
+    try:
+        async for chunk in _aiter_chunks(chunks):
+            yield chunk
+    except BaseException as exc:
+        error = exc
+        raise
+    finally:
+        await container.close(error)
+
+
+def _pop_exception(request: HttpRequest) -> BaseException | None:
+    exception = getattr(request, _REQUEST_EXCEPTION_ATTR, None)
+    if exception is not None:
+        delattr(request, _REQUEST_EXCEPTION_ATTR)
+    return exception
 
 
 def _get_request_container[ContainerT: AnyContainerT](
