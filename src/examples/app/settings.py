@@ -54,7 +54,7 @@ MIDDLEWARE = [
 ]
 
 # Use "examples.app.ioc.make_async_app_container" when serving via ASGI.
-DJANGO_DISHKA = setup_dishka("examples.app.ioc.make_sync_container")
+DISHKA = setup_dishka("examples.app.ioc.make_sync_container")
 
 ROOT_URLCONF = "app.urls"
 

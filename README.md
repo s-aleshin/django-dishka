@@ -12,6 +12,7 @@ This package provides integration of [Dishka](https://github.com/reagento/dishka
 - [x] Automatic *REQUEST* scope management using middleware
 - [x] `HttpRequest` available as context data in providers
 - [x] Sync (WSGI) and async (ASGI) views
+- [x] Streaming responses: the scope is closed correctly after the stream ends
 - [x] Function-based and class-based views
 - [x] Supported frameworks:
   - [x] [Django](https://github.com/django/django)
@@ -63,7 +64,7 @@ async def async_view(request: HttpRequest, magic_number: FromDishka[int]) -> Htt
 
 For class-based views decorate the methods (`get`, `post`, etc.).
 
-3. Add `DishkaMiddleware` **to the end** of `MIDDLEWARE`
+3. Add `DishkaMiddleware` to `MIDDLEWARE`.
 
 ```python
 MIDDLEWARE = [
@@ -80,15 +81,13 @@ def make_app_container() -> Container:  # AsyncContainer under ASGI
     return make_container(YourProvider(), DjangoProvider())
 ```
 
-5. Point `DISHKA_CONFIG` to it in `settings.py`. The path is imported lazily, a factory is called once
+5. Set `DISHKA` in `settings.py` with `setup_dishka()`, passing the dotted path of the container or factory. It is imported when the middleware loads and a factory is called once
 
 ```python
 from django_dishka import setup_dishka
 
-DISHKA_CONFIG = setup_dishka("myproject.ioc.make_app_container")
+DISHKA = setup_dishka("myproject.ioc.make_app_container")
 ```
-
-Use `Container` for WSGI and `AsyncContainer` for ASGI. `wsgi.py` / `asgi.py` stay unchanged.
 
 ## Examples
 

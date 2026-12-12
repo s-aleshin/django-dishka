@@ -1,7 +1,9 @@
 __all__ = (
-    "DJANGO_DISHKA",
     "MIDDLEWARE_PATH",
+    "REQUEST_CONTAINER_ATTR",
+    "SETTINGS_NAME",
 )
 
-DJANGO_DISHKA = "DJANGO_DISHKA"
+SETTINGS_NAME = "DISHKA"
 MIDDLEWARE_PATH = "django_dishka.DishkaMiddleware"
+REQUEST_CONTAINER_ATTR = "dishka_container"

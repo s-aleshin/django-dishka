@@ -13,7 +13,7 @@ import pytest
 from django_dishka import inject, inject_sync
 from django_dishka.integration import _aclose_after_stream
 
-from .conftest import DishkaSettings
+from .conftest import DishkaSettingsFactory
 from .ioc import Resource, released
 
 
@@ -86,7 +86,7 @@ urlpatterns = [
 pytestmark = pytest.mark.usefixtures("middleware_settings")
 
 
-def test_sync_scope_stays_open_until_stream_is_consumed(dishka_settings: DishkaSettings) -> None:
+def test_sync_scope_stays_open_until_stream_is_consumed(dishka_settings: DishkaSettingsFactory) -> None:
     with dishka_settings("tests.ioc.resource_container"):
         response = Client().get("/sync/")
         released.assert_not_called()
@@ -96,7 +96,7 @@ def test_sync_scope_stays_open_until_stream_is_consumed(dishka_settings: DishkaS
     released.assert_called_once_with(None)
 
 
-def test_sync_scope_closed_on_stream_error(dishka_settings: DishkaSettings) -> None:
+def test_sync_scope_closed_on_stream_error(dishka_settings: DishkaSettingsFactory) -> None:
     with dishka_settings("tests.ioc.resource_container"):
         response = Client().get("/sync-failing/")
 
@@ -106,7 +106,7 @@ def test_sync_scope_closed_on_stream_error(dishka_settings: DishkaSettings) -> N
         released.assert_called_once_with(None)
 
 
-def test_sync_streaming_content_is_not_wrapped(dishka_settings: DishkaSettings) -> None:
+def test_sync_streaming_content_is_not_wrapped(dishka_settings: DishkaSettingsFactory) -> None:
     with dishka_settings("tests.ioc.resource_container"):
         handler = BaseHandler()
         handler.load_middleware()
@@ -119,7 +119,7 @@ def test_sync_streaming_content_is_not_wrapped(dishka_settings: DishkaSettings) 
     released.assert_called_once_with(None)
 
 
-async def test_async_scope_stays_open_until_stream_is_consumed(dishka_settings: DishkaSettings) -> None:
+async def test_async_scope_stays_open_until_stream_is_consumed(dishka_settings: DishkaSettingsFactory) -> None:
     with dishka_settings("tests.ioc.async_resource_container"):
         response = await AsyncClient().get("/async/")
         released.assert_not_called()
@@ -130,7 +130,7 @@ async def test_async_scope_stays_open_until_stream_is_consumed(dishka_settings: 
         released.assert_called_once_with(None)
 
 
-async def test_async_stream_error_reaches_finalizer(dishka_settings: DishkaSettings) -> None:
+async def test_async_stream_error_reaches_finalizer(dishka_settings: DishkaSettingsFactory) -> None:
     with dishka_settings("tests.ioc.async_resource_container"):
         response = await AsyncClient().get("/async-failing/")
 
@@ -140,7 +140,7 @@ async def test_async_stream_error_reaches_finalizer(dishka_settings: DishkaSetti
             released.assert_called_once_with(error.value)
 
 
-async def test_sync_body_error_in_async_mode_reaches_finalizer(dishka_settings: DishkaSettings) -> None:
+async def test_sync_body_error_in_async_mode_reaches_finalizer(dishka_settings: DishkaSettingsFactory) -> None:
     with dishka_settings("tests.ioc.async_resource_container"):
         response = await AsyncClient().get("/async-failing-sync-body/")
 
@@ -150,7 +150,7 @@ async def test_sync_body_error_in_async_mode_reaches_finalizer(dishka_settings: 
             released.assert_called_once_with(error.value)
 
 
-async def test_sync_body_in_async_mode_closes_scope(dishka_settings: DishkaSettings) -> None:
+async def test_sync_body_in_async_mode_closes_scope(dishka_settings: DishkaSettingsFactory) -> None:
     with dishka_settings("tests.ioc.async_resource_container"):
         response = await AsyncClient().get("/async-sync-body/")
 

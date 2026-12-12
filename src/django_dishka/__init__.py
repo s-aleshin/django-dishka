@@ -1,8 +1,8 @@
 from .checks import check_middleware_installed  # noqa:F401
-from .constants import DJANGO_DISHKA, MIDDLEWARE_PATH
+from .constants import MIDDLEWARE_PATH, REQUEST_CONTAINER_ATTR, SETTINGS_NAME
 from .integration import (
-    DishkaConfig,
     DishkaMiddleware,
+    DishkaSettings,
     DjangoProvider,
     inject,
     inject_sync,
@@ -11,10 +11,11 @@ from .integration import (
 
 
 __all__ = (
-    "DJANGO_DISHKA",
     "MIDDLEWARE_PATH",
-    "DishkaConfig",
+    "REQUEST_CONTAINER_ATTR",
+    "SETTINGS_NAME",
     "DishkaMiddleware",
+    "DishkaSettings",
     "DjangoProvider",
     "inject",
     "inject_sync",
