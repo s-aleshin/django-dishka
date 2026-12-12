@@ -7,14 +7,13 @@ from django.http import HttpRequest
 from django.test import RequestFactory, override_settings
 import pytest
 
-from django_dishka import MIDDLEWARE_PATH, DjangoProvider, setup_dishka
-from django_dishka.integration import _REQUEST_CONTAINER_ATTR
+from django_dishka import MIDDLEWARE_PATH, REQUEST_CONTAINER_ATTR, DjangoProvider, setup_dishka
 
 from .ioc import released
 
 
 RequestFactoryMaker = Callable[[Container | AsyncContainer], HttpRequest]
-DishkaSettings = Callable[[str], override_settings]
+DishkaSettingsFactory = Callable[[str], override_settings]
 
 
 @pytest.fixture(autouse=True)
@@ -33,9 +32,9 @@ def middleware_settings(request: pytest.FixtureRequest) -> Iterator[None]:
 
 
 @pytest.fixture
-def dishka_settings() -> DishkaSettings:
+def dishka_settings() -> DishkaSettingsFactory:
     def configure(source: str) -> override_settings:
-        return override_settings(DJANGO_DISHKA=setup_dishka(source))
+        return override_settings(DISHKA=setup_dishka(source))
 
     return configure
 
@@ -64,7 +63,7 @@ async def async_container() -> AsyncIterator[AsyncContainer]:
 def request_factory() -> RequestFactoryMaker:
     def make(request_container: Container | AsyncContainer) -> HttpRequest:
         request = RequestFactory().get("/")
-        setattr(request, _REQUEST_CONTAINER_ATTR, request_container)
+        setattr(request, REQUEST_CONTAINER_ATTR, request_container)
         return request
 
     return make

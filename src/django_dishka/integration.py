@@ -2,8 +2,8 @@ from __future__ import annotations
 
 
 __all__ = (
-    "DishkaConfig",
     "DishkaMiddleware",
+    "DishkaSettings",
     "DjangoProvider",
     "inject",
     "inject_sync",
@@ -25,7 +25,7 @@ from django.http import HttpRequest, HttpResponseBase, StreamingHttpResponse
 from django.utils.module_loading import import_string
 from django.views import View
 
-from .constants import DJANGO_DISHKA
+from .constants import REQUEST_CONTAINER_ATTR, SETTINGS_NAME
 
 
 if TYPE_CHECKING:
@@ -35,7 +35,6 @@ type AnyContainerT = Container | AsyncContainer
 type ResponseT = HttpResponseBase | Awaitable[HttpResponseBase]
 
 
-_REQUEST_CONTAINER_ATTR = "_dishka_request_container"
 _REQUEST_EXCEPTION_ATTR = "_dishka_request_exception"
 
 
@@ -60,7 +59,7 @@ def inject[**P, T](func: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]
 
 
 @dataclass(frozen=True)
-class DishkaConfig:
+class DishkaSettings:
     container_source: str
 
     @cached_property
@@ -79,12 +78,12 @@ class DishkaConfig:
         return container
 
 
-def setup_dishka(source: str) -> DishkaConfig:
+def setup_dishka(source: str) -> DishkaSettings:
     normalized_source = source.strip()
     if not normalized_source:
         msg = "setup_dishka() requires a non-empty dotted path to a container or a container factory."
         raise ValueError(msg)
-    return DishkaConfig(container_source=source)
+    return DishkaSettings(container_source=normalized_source)
 
 
 class DishkaMiddleware:
@@ -97,19 +96,19 @@ class DishkaMiddleware:
         if self.async_mode:
             markcoroutinefunction(self)
 
-        config = getattr(settings, DJANGO_DISHKA, None)
-        if not isinstance(config, DishkaConfig):
-            msg = f"settings.{DJANGO_DISHKA} must be set to the result of setup_dishka()."
+        dishka_settings = getattr(settings, SETTINGS_NAME, None)
+        if not isinstance(dishka_settings, DishkaSettings):
+            msg = f"settings.{SETTINGS_NAME} must be set to the result of setup_dishka()."
             raise ImproperlyConfigured(msg)
 
         expected_type = AsyncContainer if self.async_mode else Container
-        if not isinstance(config.root_container, expected_type):
+        if not isinstance(dishka_settings.root_container, expected_type):
             msg = (
-                f"{config.container_source!r} resolved to {type(config.root_container).__name__}, "
+                f"{dishka_settings.container_source!r} resolved to {type(dishka_settings.root_container).__name__}, "
                 f"but {expected_type.__name__} is required in {'async' if self.async_mode else 'sync'} mode."
             )
             raise ImproperlyConfigured(msg)
-        self.root_container = config.root_container
+        self.root_container = dishka_settings.root_container
 
     def __call__(self, request: HttpRequest) -> ResponseT:  # noqa: C901
         if self.async_mode:
@@ -117,7 +116,7 @@ class DishkaMiddleware:
 
         root = cast("Container", self.root_container)
         container = root({HttpRequest: request}, scope=Scope.REQUEST)
-        setattr(request, _REQUEST_CONTAINER_ATTR, container)
+        setattr(request, REQUEST_CONTAINER_ATTR, container)
 
         streaming = False
         try:
@@ -144,12 +143,12 @@ class DishkaMiddleware:
                     container.close(_pop_exception(request))
             finally:
                 # Detach the container from the request even if a finalizer raises.
-                delattr(request, _REQUEST_CONTAINER_ATTR)
+                delattr(request, REQUEST_CONTAINER_ATTR)
 
     async def __acall__(self, request: HttpRequest) -> HttpResponseBase:
         root = cast("AsyncContainer", self.root_container)
         container = root({HttpRequest: request}, scope=Scope.REQUEST)
-        setattr(request, _REQUEST_CONTAINER_ATTR, container)
+        setattr(request, REQUEST_CONTAINER_ATTR, container)
 
         streaming = False
         try:
@@ -174,7 +173,7 @@ class DishkaMiddleware:
                     await container.close(_pop_exception(request))
             finally:
                 # Detach the container from the request even if a finalizer raises.
-                delattr(request, _REQUEST_CONTAINER_ATTR)
+                delattr(request, REQUEST_CONTAINER_ATTR)
 
     def process_exception(self, request: HttpRequest, exception: BaseException) -> None:
         # Django converts view errors into HTTP responses before get_response() returns.
@@ -240,7 +239,7 @@ def _get_request_container[ContainerT: AnyContainerT](
 ) -> ContainerT:
     match args:
         case (View(request=request), *_) | (request, *_):
-            container = getattr(request, _REQUEST_CONTAINER_ATTR, None)
+            container = getattr(request, REQUEST_CONTAINER_ATTR, None)
         case _:
             container = None
 

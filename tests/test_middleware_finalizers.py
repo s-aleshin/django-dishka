@@ -9,10 +9,9 @@ from django.test import AsyncRequestFactory, Client, RequestFactory
 from django.urls import path
 import pytest
 
-from django_dishka import DishkaMiddleware, inject, inject_sync
-from django_dishka.integration import _REQUEST_CONTAINER_ATTR
+from django_dishka import REQUEST_CONTAINER_ATTR, DishkaMiddleware, inject, inject_sync
 
-from .conftest import DishkaSettings
+from .conftest import DishkaSettingsFactory
 from .ioc import Resource, released
 
 
@@ -50,13 +49,13 @@ pytestmark = pytest.mark.usefixtures("middleware_settings")
 
 
 @pytest.fixture
-def sync_resource_container(dishka_settings: DishkaSettings) -> Iterator[None]:
+def sync_resource_container(dishka_settings: DishkaSettingsFactory) -> Iterator[None]:
     with dishka_settings("tests.ioc.resource_container"):
         yield
 
 
 @pytest.fixture
-def async_resource_container(dishka_settings: DishkaSettings) -> Iterator[None]:
+def async_resource_container(dishka_settings: DishkaSettingsFactory) -> Iterator[None]:
     with dishka_settings("tests.ioc.async_resource_container"):
         yield
 
@@ -101,4 +100,4 @@ def test_request_container_is_removed_when_finalizer_fails() -> None:
     with pytest.raises(ExitError):
         DishkaMiddleware(resource_view)(request)  # type: ignore[arg-type]
 
-        assert not hasattr(request, _REQUEST_CONTAINER_ATTR)
+        assert not hasattr(request, REQUEST_CONTAINER_ATTR)
