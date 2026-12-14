@@ -1,9 +1,13 @@
 # Django integration for Dishka
 
 [![CI](https://github.com/s-aleshin/django-dishka/actions/workflows/ci.yml/badge.svg?event=push)](https://github.com/s-aleshin/django-dishka/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/s-aleshin/django-dishka/graph/badge.svg)](https://codecov.io/gh/s-aleshin/django-dishka)
 ![Python Version](https://img.shields.io/pypi/pyversions/django-dishka.svg)
 [![License](https://img.shields.io/github/license/s-aleshin/django-dishka)](https://github.com/s-aleshin/django-dishka/blob/main/LICENSE)
 ![Version](https://img.shields.io/pypi/v/django-dishka.svg)
+![Supported Django](https://img.shields.io/badge/django%20versions-5%2B-blue.svg?logo=django&logoColor=white)
+![Supported Dishka](https://img.shields.io/badge/dishka%20versions-1.10%2B-blue.svg?logo=dishka&logoColor=white)
+
 
 This package provides integration of [Dishka](https://github.com/reagento/dishka) DI framework and [Django](https://github.com/django/django), with typing, sync and async support.
 
