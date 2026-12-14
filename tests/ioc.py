@@ -1,7 +1,15 @@
 from collections.abc import AsyncIterator, Iterator
 from unittest.mock import Mock
 
-from dishka import Provider, Scope, make_async_container, make_container, provide
+from dishka import (
+    AsyncContainer,
+    Container,
+    Provider,
+    Scope,
+    make_async_container,
+    make_container,
+    provide,
+)
 
 from django_dishka import DjangoProvider
 
@@ -11,11 +19,11 @@ async_container = make_async_container(DjangoProvider())
 request_scope_container = sync_container()
 
 
-def make_sync_root():
+def make_sync_root() -> Container:
     return make_container(DjangoProvider())
 
 
-def make_async_root():
+def make_async_root() -> AsyncContainer:
     return make_async_container(DjangoProvider())
 
 

@@ -137,7 +137,7 @@ async def test_async_stream_error_reaches_finalizer(dishka_settings: DishkaSetti
         with pytest.raises(ValueError, match="stream failed") as error:
             [chunk async for chunk in response.streaming_content]  # type: ignore[attr-defined]
 
-            released.assert_called_once_with(error.value)
+        released.assert_called_once_with(error.value)
 
 
 async def test_sync_body_error_in_async_mode_reaches_finalizer(dishka_settings: DishkaSettingsFactory) -> None:
@@ -147,7 +147,7 @@ async def test_sync_body_error_in_async_mode_reaches_finalizer(dishka_settings: 
         with pytest.raises(ValueError, match="stream failed") as error:
             [chunk async for chunk in response.streaming_content]  # type: ignore[attr-defined]
 
-            released.assert_called_once_with(error.value)
+        released.assert_called_once_with(error.value)
 
 
 async def test_sync_body_in_async_mode_closes_scope(dishka_settings: DishkaSettingsFactory) -> None:
