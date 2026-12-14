@@ -64,6 +64,13 @@ async def async_view(request: HttpRequest, magic_number: FromDishka[int]) -> Htt
 
 For class-based views decorate the methods (`get`, `post`, etc.).
 
+Supported modes (the container type must match the server):
+
+| Server | Container        | `@inject_sync` view | `@inject` view |
+|--------|------------------|---------------------|----------------|
+| WSGI   | `Container`      | ✅                  | ❌             |
+| ASGI   | `AsyncContainer` | ✅ (via `async_to_sync`) | ✅        |
+
 3. Add `DishkaMiddleware` to `MIDDLEWARE`.
 
 ```python

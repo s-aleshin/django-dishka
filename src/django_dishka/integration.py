@@ -14,16 +14,16 @@ from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from inspect import iscoroutinefunction, markcoroutinefunction
-from typing import TYPE_CHECKING, cast
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any, cast
 
-from asgiref.sync import sync_to_async
+from asgiref.sync import async_to_sync, sync_to_async
 from dishka import AsyncContainer, Container, Provider, Scope, from_context
 from dishka.integrations.base import wrap_injection
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest, HttpResponseBase, StreamingHttpResponse
 from django.utils.module_loading import import_string
-from django.views import View
 
 from .constants import REQUEST_CONTAINER_ATTR, SETTINGS_NAME
 
@@ -31,7 +31,6 @@ from .constants import REQUEST_CONTAINER_ATTR, SETTINGS_NAME
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-type AnyContainerT = Container | AsyncContainer
 type ResponseT = HttpResponseBase | Awaitable[HttpResponseBase]
 
 
@@ -43,19 +42,11 @@ class DjangoProvider(Provider):
 
 
 def inject_sync[**P, T](func: Callable[P, T]) -> Callable[P, T]:
-    return wrap_injection(
-        func=func,
-        is_async=False,
-        container_getter=lambda args, __: _get_request_container(args, Container),
-    )
+    return wrap_injection(func=func, is_async=False, container_getter=_get_sync_container)
 
 
 def inject[**P, T](func: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]:
-    return wrap_injection(
-        func=func,
-        is_async=True,
-        container_getter=lambda args, __: _get_request_container(args, AsyncContainer),
-    )
+    return wrap_injection(func=func, is_async=True, container_getter=_get_async_container)
 
 
 @dataclass(frozen=True)
@@ -63,7 +54,7 @@ class DishkaSettings:
     container_source: str
 
     @cached_property
-    def root_container(self) -> AnyContainerT:
+    def root_container(self) -> Container | AsyncContainer:
         source = import_string(self.container_source)
         container = source if isinstance(source, Container | AsyncContainer) else source()
 
@@ -233,22 +224,40 @@ def _pop_exception(request: HttpRequest) -> BaseException | None:
     return exception
 
 
-def _get_request_container[ContainerT: AnyContainerT](
-    args: tuple[object, ...],
-    expected_type: type[ContainerT],
-) -> ContainerT:
-    match args:
-        case (View(request=request), *_) | (request, *_):
-            container = getattr(request, REQUEST_CONTAINER_ATTR, None)
-        case _:
-            container = None
+def _get_sync_container(
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+) -> Container:
+    container = _get_request_container(args, kwargs)
 
+    if isinstance(container, AsyncContainer):
+        # Django runs sync views in a worker thread under ASGI.
+        # Resolve dependencies on the event loop through a sync adapter.
+        adapter = SimpleNamespace(get=async_to_sync(container.get))
+        return cast("Container", adapter)
+    return container
+
+
+def _get_async_container(
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+) -> AsyncContainer:
+    container = _get_request_container(args, kwargs)
+
+    if isinstance(container, AsyncContainer):
+        return container
+
+    msg = "@inject needs an AsyncContainer (ASGI). Use @inject_sync for sync views under WSGI."
+    raise ImproperlyConfigured(msg)
+
+
+def _get_request_container(
+    args: tuple[Any, ...],
+    _kwargs: dict[str, Any],
+) -> Container | AsyncContainer:
+    request = getattr(args[0], "request", args[0]) if args else None
+    container: Container | AsyncContainer | None = getattr(request, REQUEST_CONTAINER_ATTR, None)
     if container is None:
-        msg = "No active Dishka request scope. Ensure the view runs inside DishkaMiddleware."
-        raise RuntimeError(msg)
-
-    if not isinstance(container, expected_type):
-        msg = f"Expected {expected_type.__name__}, got {type(container).__name__}."
-        raise TypeError(msg)
-
+        msg = "No active Dishka request scope. Add DishkaMiddleware to settings.MIDDLEWARE."
+        raise ImproperlyConfigured(msg)
     return container
