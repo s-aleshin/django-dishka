@@ -18,6 +18,7 @@ This package provides integration of [Dishka](https://github.com/reagento/dishka
 - [x] Sync (WSGI) and async (ASGI) views
 - [x] Streaming responses: the scope is closed correctly after the stream ends
 - [x] Function-based and class-based views
+- [x] *APP* scope closed on shutdown (`DishkaLifespan` for ASGI, `atexit` for WSGI)
 - [x] Supported frameworks:
   - [x] [Django](https://github.com/django/django)
   - [x] [Django REST Framework](https://github.com/encode/django-rest-framework)
@@ -84,6 +85,10 @@ MIDDLEWARE = [
 ]
 ```
 
+> [!IMPORTANT]
+> When using ASGI, place `DishkaMiddleware` after all sync-only middleware
+> in `MIDDLEWARE`. Otherwise, Django may run it in synchronous mode,
+> which is incompatible with `AsyncContainer`.
 4. Create a container (or a zero-argument factory) in a module of your project. `DjangoProvider()` is only needed if providers use `HttpRequest`
 
 ```python
@@ -99,6 +104,25 @@ from django_dishka import setup_dishka
 
 DISHKA = setup_dishka("myproject.ioc.make_app_container")
 ```
+
+6. Close the root container properly
+
+- **ASGI**: wrap the application with `DishkaLifespan`. Django's own handler does not support the lifespan protocol, so `DishkaLifespan` answers lifespan events itself. The `AsyncContainer` is closed on shutdown. A failed close is reported as `lifespan.shutdown.failed`. The server must have lifespan enabled (e.g. `uvicorn --lifespan on`).
+
+```python
+# asgi.py
+from django.core.asgi import get_asgi_application
+from django_dishka import DishkaLifespan
+
+application = DishkaLifespan(get_asgi_application())
+```
+
+- **WSGI**: there is no shutdown event, so the `Container` is closed via `atexit` when the process exits. Nothing to configure.
+
+## Notes
+
+- Finalizers receive the exception that the integration can observe. This is best effort: an exception handled by DRF or another middleware, or an HTTP 500 returned without an exception, is seen as success. Do not rely on it alone for transactional logic.
+- Under ASGI, if a client disconnects while a streaming response is sent, the *REQUEST* scope is closed when Django closes the response iterator, and its finalizer receives `GeneratorExit`.
 
 ## Examples
 
