@@ -8,12 +8,14 @@ from .integration import (
     inject_sync,
     setup_dishka,
 )
+from .lifespan import DishkaLifespan
 
 
 __all__ = (
     "MIDDLEWARE_PATH",
     "REQUEST_CONTAINER_ATTR",
     "SETTINGS_NAME",
+    "DishkaLifespan",
     "DishkaMiddleware",
     "DishkaSettings",
     "DjangoProvider",

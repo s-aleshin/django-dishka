@@ -5,14 +5,16 @@ __all__ = (
     "DishkaMiddleware",
     "DishkaSettings",
     "DjangoProvider",
+    "_get_dishka_settings",
     "inject",
     "inject_sync",
     "setup_dishka",
 )
 
+import atexit
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
-from functools import cached_property
+from functools import cache, cached_property
 from inspect import iscoroutinefunction, markcoroutinefunction
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
@@ -87,10 +89,7 @@ class DishkaMiddleware:
         if self.async_mode:
             markcoroutinefunction(self)
 
-        dishka_settings = getattr(settings, SETTINGS_NAME, None)
-        if not isinstance(dishka_settings, DishkaSettings):
-            msg = f"settings.{SETTINGS_NAME} must be set to the result of setup_dishka()."
-            raise ImproperlyConfigured(msg)
+        dishka_settings = _get_dishka_settings()
 
         expected_type = AsyncContainer if self.async_mode else Container
         if not isinstance(dishka_settings.root_container, expected_type):
@@ -99,7 +98,11 @@ class DishkaMiddleware:
                 f"but {expected_type.__name__} is required in {'async' if self.async_mode else 'sync'} mode."
             )
             raise ImproperlyConfigured(msg)
+
         self.root_container = dishka_settings.root_container
+
+        if isinstance(self.root_container, Container):
+            _close_at_exit(self.root_container)
 
     def __call__(self, request: HttpRequest) -> ResponseT:  # noqa: C901
         if self.async_mode:
@@ -171,6 +174,22 @@ class DishkaMiddleware:
         # We need to save it so Dishka providers can react to the failure.
         # https://docs.djangoproject.com/en/6.1/topics/http/middleware/#exception-handling
         setattr(request, _REQUEST_EXCEPTION_ATTR, exception)
+
+
+def _get_dishka_settings() -> DishkaSettings:
+    dishka_settings = getattr(settings, SETTINGS_NAME, None)
+    if not isinstance(dishka_settings, DishkaSettings):
+        msg = f"settings.{SETTINGS_NAME} must be set to the result of setup_dishka()."
+        raise ImproperlyConfigured(msg)
+    return dishka_settings
+
+
+@cache
+def _close_at_exit(container: Container) -> None:
+    # WSGI has no shutdown event, so the sync root is closed when the process exits.
+    # Under ASGI the root is async and DishkaLifespan closes it.
+    # Cached so each root is registered once, however many times the middleware is built.
+    atexit.register(container.close)
 
 
 def _close_scope_with_response(response: StreamingHttpResponse, container: Container) -> None:
