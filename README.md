@@ -119,11 +119,6 @@ application = DishkaLifespan(get_asgi_application())
 
 - **WSGI**: there is no shutdown event, so the `Container` is closed via `atexit` when the process exits. Nothing to configure.
 
-## Notes
-
-- Finalizers receive the exception that the integration can observe. This is best effort: an exception handled by DRF or another middleware, or an HTTP 500 returned without an exception, is seen as success. Do not rely on it alone for transactional logic.
-- Under ASGI, if a client disconnects while a streaming response is sent, the *REQUEST* scope is closed when Django closes the response iterator, and its finalizer receives `GeneratorExit`.
-
 ## Examples
 
 Check [src/examples](src/examples) for examples with Django, DRF, Ninja and django-modern-rest.
