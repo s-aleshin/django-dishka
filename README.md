@@ -105,6 +105,13 @@ from django_dishka import setup_dishka
 DISHKA = setup_dishka("myproject.ioc.make_app_container")
 ```
 
+> [!IMPORTANT]
+> Prefer a dotted path in `settings.py`: the container is created only after Django has loaded
+> all apps, which avoids circular imports and `AppRegistryNotReady` errors.
+>
+> In tests, where Django is already initialized, you can pass a ready container instead
+> to easily replace dependencies.
+
 6. Close the root container properly
 
 - **ASGI**: wrap the application with `DishkaLifespan`. Django's own handler does not support the lifespan protocol, so `DishkaLifespan` answers lifespan events itself. The `AsyncContainer` is closed on shutdown. A failed close is reported as `lifespan.shutdown.failed`. The server must have lifespan enabled (e.g. `uvicorn --lifespan on`).
