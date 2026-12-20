@@ -3,7 +3,6 @@ from __future__ import annotations
 
 __all__ = (
     "DishkaMiddleware",
-    "DishkaSettings",
     "DjangoProvider",
     "_get_dishka_settings",
     "inject",
@@ -34,7 +33,8 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
 type ResponseT = HttpResponseBase | Awaitable[HttpResponseBase]
-
+type ContainerT = Container | AsyncContainer
+type ContainerSourceT = str | ContainerT
 
 _REQUEST_EXCEPTION_ATTR = "_dishka_request_exception"
 
@@ -51,32 +51,21 @@ def inject[**P, T](func: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]
     return wrap_injection(func=func, is_async=True, container_getter=_get_async_container)
 
 
-@dataclass(frozen=True)
-class DishkaSettings:
-    container_source: str
+def setup_dishka(source: ContainerSourceT) -> _DishkaSettings:
+    if not isinstance(source, (str, Container, AsyncContainer)):
+        msg = (
+            "Expected a dotted path to a container or a container factory, "
+            f"or a Container/AsyncContainer instance. Got {type(source).__name__!r}."
+        )
+        raise ImproperlyConfigured(msg)
 
-    @cached_property
-    def root_container(self) -> Container | AsyncContainer:
-        source = import_string(self.container_source)
-        container = source if isinstance(source, Container | AsyncContainer) else source()
+    if isinstance(source, str):
+        source = source.strip()
+        if not source:
+            msg = "setup_dishka() requires a non-empty dotted path."
+            raise ValueError(msg)
 
-        if not isinstance(container, Container | AsyncContainer):
-            msg = f"{self.container_source!r} must resolve to a Container or AsyncContainer."
-            raise ImproperlyConfigured(msg)
-
-        if container.scope is not Scope.APP:
-            msg = f"{self.container_source!r} must be a container at Scope.APP."
-            raise ImproperlyConfigured(msg)
-
-        return container
-
-
-def setup_dishka(source: str) -> DishkaSettings:
-    normalized_source = source.strip()
-    if not normalized_source:
-        msg = "setup_dishka() requires a non-empty dotted path to a container or a container factory."
-        raise ValueError(msg)
-    return DishkaSettings(container_source=normalized_source)
+    return _DishkaSettings(container_source=source)
 
 
 class DishkaMiddleware:
@@ -176,9 +165,9 @@ class DishkaMiddleware:
         setattr(request, _REQUEST_EXCEPTION_ATTR, exception)
 
 
-def _get_dishka_settings() -> DishkaSettings:
+def _get_dishka_settings() -> _DishkaSettings:
     dishka_settings = getattr(settings, SETTINGS_NAME, None)
-    if not isinstance(dishka_settings, DishkaSettings):
+    if not isinstance(dishka_settings, _DishkaSettings):
         msg = f"settings.{SETTINGS_NAME} must be set to the result of setup_dishka()."
         raise ImproperlyConfigured(msg)
     return dishka_settings
@@ -273,10 +262,34 @@ def _get_async_container(
 def _get_request_container(
     args: tuple[Any, ...],
     _kwargs: dict[str, Any],
-) -> Container | AsyncContainer:
+) -> ContainerT:
     request = getattr(args[0], "request", args[0]) if args else None
-    container: Container | AsyncContainer | None = getattr(request, REQUEST_CONTAINER_ATTR, None)
+    container: ContainerT | None = getattr(request, REQUEST_CONTAINER_ATTR, None)
     if container is None:
         msg = "No active Dishka request scope. Add DishkaMiddleware to settings.MIDDLEWARE."
         raise ImproperlyConfigured(msg)
     return container
+
+
+@dataclass(frozen=True)
+class _DishkaSettings:
+    container_source: ContainerSourceT
+
+    @cached_property
+    def root_container(self) -> ContainerT:
+        container = (
+            import_string(self.container_source) if isinstance(self.container_source, str) else self.container_source
+        )
+
+        if not isinstance(container, (Container, AsyncContainer)) and callable(container):
+            container = container()
+
+        if not isinstance(container, (Container, AsyncContainer)):
+            msg = f"{self.container_source!r} must resolve to a Container or AsyncContainer."
+            raise ImproperlyConfigured(msg)
+
+        if container.scope is not Scope.APP:
+            msg = f"{self.container_source!r} must be a container at Scope.APP."
+            raise ImproperlyConfigured(msg)
+
+        return container
